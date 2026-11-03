@@ -66,14 +66,11 @@ def test_detect_system_defaults() -> None:
 
 
 def test_full_ca_and_server_lifecycle(tmp_path: Path) -> None:
-    ca_dir = tmp_path / "ssl-ca"
-    nginx_dir = tmp_path / "nginx-ssl"
-    web_ca = tmp_path / "web" / "ca.crt"
+    ssl_dir = tmp_path / "nginx-ssl"
 
     mgr = CertManager(
-        ca_dir=str(ca_dir),
-        nginx_ssl_dir=str(nginx_dir),
-        web_ca_path=str(web_ca),
+        ca_dir=str(ssl_dir),
+        nginx_ssl_dir=str(ssl_dir),
         use_rw_ro=False,
     )
 
@@ -106,11 +103,12 @@ def test_full_ca_and_server_lifecycle(tmp_path: Path) -> None:
     assert "Test PiKVM Root CA" in status["ca"]["subject"]
     assert "pikvm-test" in status["server"]["subject"]
     assert any("192.168.1.10" in san for san in status["server"]["sans"])
-    assert web_ca.is_file()
+    assert (ssl_dir / "ca.crt").is_file()
+    assert (ssl_dir / "ca.der").is_file()
     assert (os.stat(mgr.ca_key_path).st_mode & 0o777) == 0o600
     assert (os.stat(mgr.server_key_path).st_mode & 0o777) == 0o600
 
-    # Verify OpenSSL chain validation: server.crt is signed by CAPrivate.pem
+    # Verify OpenSSL chain validation: server.crt is signed by ca.crt
     verify_out = subprocess.check_output(
         ["openssl", "verify", "-CAfile", mgr.ca_pem_path, mgr.server_crt_path],
         text=True,
@@ -203,9 +201,8 @@ def test_full_ca_and_server_lifecycle(tmp_path: Path) -> None:
     assert "PRIVATE KEY" in bundle["ca_key"]
 
     mgr2 = CertManager(
-        ca_dir=str(tmp_path / "ssl-ca-2"),
+        ca_dir=str(tmp_path / "nginx-ssl-2"),
         nginx_ssl_dir=str(tmp_path / "nginx-ssl-2"),
-        web_ca_path=str(tmp_path / "web-2" / "ca.crt"),
         use_rw_ro=False,
     )
     mgr2.save_config(
@@ -243,9 +240,8 @@ def test_full_ca_and_server_lifecycle(tmp_path: Path) -> None:
         def __exit__(self, *args): pass
 
     mgr3 = CertManager(
-        ca_dir=str(tmp_path / "ssl-ca-3"),
+        ca_dir=str(tmp_path / "nginx-ssl-3"),
         nginx_ssl_dir=str(tmp_path / "nginx-ssl-3"),
-        web_ca_path=str(tmp_path / "web-3" / "ca.crt"),
         use_rw_ro=False,
     )
     pulled = mgr3.pull_ca_from_peer(

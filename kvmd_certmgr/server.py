@@ -447,20 +447,14 @@ async def _run_unix_server(app: web.Application, socket_path: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="PiKVM HTTPS & CA Certificate Manager Daemon")
     parser.add_argument("--unix", default="/run/kvmd-certmgr/certmgr.sock", help="Unix socket path")
-    parser.add_argument("--ca-dir", default="/etc/kvmd/ssl-ca", help="Directory for Root CA storage")
+    parser.add_argument("--ca-dir", default="/etc/kvmd/nginx/ssl", help="Directory for Root CA storage")
     parser.add_argument("--nginx-ssl-dir", default="/etc/kvmd/nginx/ssl", help="Directory for Nginx server SSL")
-    parser.add_argument(
-        "--web-ca-path",
-        default="/usr/share/kvmd/web/extras/ca.crt",
-        help="Public web path for ca.crt compatibility",
-    )
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [%(name)s] %(message)s")
     manager = CertManager(
         ca_dir=args.ca_dir,
         nginx_ssl_dir=args.nginx_ssl_dir,
-        web_ca_path=args.web_ca_path,
         use_rw_ro=True,
     )
     server_app = CertServerApp(manager=manager)

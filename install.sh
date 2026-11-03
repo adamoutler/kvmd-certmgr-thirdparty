@@ -1,5 +1,5 @@
 #!/bin/bash
-# Install PiKVM HTTPS & Certificate Authority Plugin (kvmd-certmgr)
+# Install PiKVM HTTPS & Certificate Authority Plugin (kvmd-certmgr-thirdparty)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -9,9 +9,10 @@ if command -v rw >/dev/null 2>&1 && awk '$2=="/" && $4~/(^|,)ro(,|$)/{f=1} END{e
     trap 'ro || true' EXIT
 fi
 
-echo "[*] Installing kvmd_certmgr Python module to /usr/share/kvmd/certmgr..."
-mkdir -p /usr/share/kvmd/certmgr/kvmd_certmgr
-cp -r "${SCRIPT_DIR}/kvmd_certmgr/"*.py /usr/share/kvmd/certmgr/kvmd_certmgr/
+echo "[*] Building and installing kvmd_certmgr Python package..."
+cd "${SCRIPT_DIR}"
+python -m build --wheel --no-isolation
+python -m installer dist/*.whl
 
 echo "[*] Installing PiKVM Extra manifest & nginx context to /usr/share/kvmd/extras/https..."
 mkdir -p /usr/share/kvmd/extras/https
@@ -24,10 +25,6 @@ cp "${SCRIPT_DIR}/web/extras/https/index.html" /usr/share/kvmd/web/extras/https/
 cp "${SCRIPT_DIR}/web/extras/https/https.css" /usr/share/kvmd/web/extras/https/https.css
 cp "${SCRIPT_DIR}/web/extras/https/https.js" /usr/share/kvmd/web/extras/https/https.js
 cp "${SCRIPT_DIR}/web/extras/https/ssl.svg" /usr/share/kvmd/web/extras/https/ssl.svg
-
-echo "[*] Creating /etc/kvmd/ssl-ca storage directory..."
-mkdir -p /etc/kvmd/ssl-ca
-chmod 700 /etc/kvmd/ssl-ca
 
 echo "[*] Installing and enabling kvmd-certmgr.service..."
 cp "${SCRIPT_DIR}/systemd/kvmd-certmgr.service" /usr/lib/systemd/system/kvmd-certmgr.service

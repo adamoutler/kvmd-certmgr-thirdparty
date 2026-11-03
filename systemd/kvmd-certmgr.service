@@ -18,9 +18,8 @@ RestrictSUIDSGID=yes
 RestrictNamespaces=yes
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 SystemCallArchitectures=native
-Environment=PYTHONPATH=/usr/share/kvmd/certmgr
 ExecStartPre=-/usr/bin/rm -f /run/kvmd/certmgr.sock
-ExecStart=/usr/bin/python3 -m kvmd_certmgr.server --unix /run/kvmd-certmgr/certmgr.sock --ca-dir /etc/kvmd/ssl-ca --nginx-ssl-dir /etc/kvmd/nginx/ssl --web-ca-path /usr/share/kvmd/web/extras/ca.crt
+ExecStart=/usr/bin/kvmd-certmgr --unix /run/kvmd-certmgr/certmgr.sock --ca-dir /etc/kvmd/nginx/ssl --nginx-ssl-dir /etc/kvmd/nginx/ssl
 TimeoutStopSec=5
 
 [Install]

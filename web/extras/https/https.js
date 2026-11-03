@@ -446,7 +446,7 @@ function __onOpenConfigModal() {
 				"./api/config",
 				draft,
 				"Saving personalized certificate information...",
-				"Personalized certificate information saved to /etc/kvmd/ssl-ca/config.json."
+				"Personalized certificate information saved to /etc/kvmd/nginx/ssl/certmgr.json."
 			);
 		}
 	});

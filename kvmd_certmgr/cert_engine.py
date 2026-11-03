@@ -70,7 +70,7 @@ def _is_root_fs_readonly(mounts_path: str = "/proc/mounts") -> bool:
     return True
 
 
-def _copy_file_atomic(src: str, dst: str, mode: int) -> None:
+def _copy_file_atomic(src: str, dst: str, mode: int, root_group_only: bool = False) -> None:
     """Atomically write `src` to `dst` created directly with `mode` permissions (no race window)."""
     tmp_dst = f"{dst}.tmp.{os.getpid()}"
     with open(src, "rb") as f_in:
@@ -78,6 +78,11 @@ def _copy_file_atomic(src: str, dst: str, mode: int) -> None:
     fd = os.open(tmp_dst, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
     try:
         os.fchmod(fd, mode)
+        if root_group_only and os.geteuid() == 0:
+            try:
+                os.fchown(fd, 0, 0)
+            except OSError:
+                pass
         os.write(fd, data)
     finally:
         os.close(fd)
@@ -225,31 +230,29 @@ def detect_system_defaults() -> tuple[str, list[str]]:
 
 
 class CertManager:
-    """Manages PiKVM Root CA, Server TLS certificates, and personalized config."""
+    """Manages PiKVM Root CA, Server TLS certificates, and personalized config in /etc/kvmd/nginx/ssl."""
 
     def __init__(
         self,
-        ca_dir: str = "/etc/kvmd/ssl-ca",
+        ca_dir: str = "/etc/kvmd/nginx/ssl",
         nginx_ssl_dir: str = "/etc/kvmd/nginx/ssl",
-        web_ca_path: str = "/usr/share/kvmd/web/extras/ca.crt",
         use_rw_ro: bool = True,
     ) -> None:
         self.ca_dir = ca_dir
         self.nginx_ssl_dir = nginx_ssl_dir
-        self.web_ca_path = web_ca_path
         self.use_rw_ro = use_rw_ro
 
     @property
     def config_path(self) -> str:
-        return os.path.join(self.ca_dir, "config.json")
+        return os.path.join(self.ca_dir, "certmgr.json")
 
     @property
     def ca_key_path(self) -> str:
-        return os.path.join(self.ca_dir, "CAPrivate.key")
+        return os.path.join(self.ca_dir, "ca.key")
 
     @property
     def ca_pem_path(self) -> str:
-        return os.path.join(self.ca_dir, "CAPrivate.pem")
+        return os.path.join(self.ca_dir, "ca.crt")
 
     @property
     def ca_der_path(self) -> str:
@@ -319,11 +322,16 @@ class CertManager:
         default_ip = ips[0] if ips else "127.0.0.1"
         cfg = CertConfig.from_dict(config_data, default_host=hostname, default_ip=default_ip)
         with self._writable_fs():
-            os.makedirs(self.ca_dir, mode=0o700, exist_ok=True)
+            os.makedirs(self.ca_dir, mode=0o755, exist_ok=True)
             tmp_path = f"{self.config_path}.tmp"
             with open(tmp_path, "w", encoding="utf-8") as f:
                 json.dump(cfg.to_dict(), f, indent=2)
             os.chmod(tmp_path, 0o600)
+            if os.geteuid() == 0:
+                try:
+                    os.chown(tmp_path, 0, 0)
+                except OSError:
+                    pass
             os.replace(tmp_path, self.config_path)
         return cfg
 
@@ -498,9 +506,9 @@ class CertManager:
             self.save_config(config_data)
 
         with tempfile.TemporaryDirectory(prefix="pikvm_ca_imp_") as tmpdir:
-            tmp_pem = os.path.join(tmpdir, "CAPrivate.pem")
-            tmp_key = os.path.join(tmpdir, "CAPrivate.key")
-            tmp_der = os.path.join(tmpdir, "ca.crt")
+            tmp_pem = os.path.join(tmpdir, "ca.crt")
+            tmp_key = os.path.join(tmpdir, "ca.key")
+            tmp_der = os.path.join(tmpdir, "ca.der")
 
             with open(tmp_pem, "w", encoding="utf-8") as f:
                 f.write(ca_pem_clean + "\n")
@@ -546,15 +554,10 @@ class CertManager:
             )
 
             with self._writable_fs():
-                os.makedirs(self.ca_dir, mode=0o700, exist_ok=True)
-                _copy_file_atomic(tmp_key, self.ca_key_path, 0o600)
+                os.makedirs(self.ca_dir, mode=0o755, exist_ok=True)
+                _copy_file_atomic(tmp_key, self.ca_key_path, 0o600, root_group_only=True)
                 _copy_file_atomic(tmp_pem, self.ca_pem_path, 0o644)
-                _copy_file_atomic(tmp_pem, self.ca_crt_path, 0o644)
                 _copy_file_atomic(tmp_der, self.ca_der_path, 0o644)
-
-                if self.web_ca_path:
-                    os.makedirs(os.path.dirname(self.web_ca_path), exist_ok=True)
-                    _copy_file_atomic(tmp_pem, self.web_ca_path, 0o644)
 
         # Sign a new Server TLS certificate for this PiKVM using the imported Root CA
         self.generate_server_cert(config_data=None)
@@ -745,9 +748,9 @@ class CertManager:
 
         with tempfile.TemporaryDirectory(prefix="pikvm_ca_") as tmpdir:
             ca_cnf = os.path.join(tmpdir, "openssl.ca.cnf")
-            ca_key = os.path.join(tmpdir, "CAPrivate.key")
-            ca_pem = os.path.join(tmpdir, "CAPrivate.pem")
-            ca_der = os.path.join(tmpdir, "ca.crt")
+            ca_key = os.path.join(tmpdir, "ca.key")
+            ca_pem = os.path.join(tmpdir, "ca.crt")
+            ca_der = os.path.join(tmpdir, "ca.der")
 
             with open(ca_cnf, "w", encoding="utf-8") as f:
                 f.write(_build_ca_openssl_cnf(cfg))
@@ -792,15 +795,10 @@ class CertManager:
             )
 
             with self._writable_fs():
-                os.makedirs(self.ca_dir, mode=0o700, exist_ok=True)
-                _copy_file_atomic(ca_key, self.ca_key_path, 0o600)
+                os.makedirs(self.ca_dir, mode=0o755, exist_ok=True)
+                _copy_file_atomic(ca_key, self.ca_key_path, 0o600, root_group_only=True)
                 _copy_file_atomic(ca_pem, self.ca_pem_path, 0o644)
-                _copy_file_atomic(ca_pem, self.ca_crt_path, 0o644)
                 _copy_file_atomic(ca_der, self.ca_der_path, 0o644)
-
-                if self.web_ca_path:
-                    os.makedirs(os.path.dirname(self.web_ca_path), exist_ok=True)
-                    _copy_file_atomic(ca_pem, self.web_ca_path, 0o644)
 
         # Immediately sign and install a new Server Certificate chained to the new Root CA
         self.generate_server_cert(config_data=None)

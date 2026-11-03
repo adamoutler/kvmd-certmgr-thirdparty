@@ -29,9 +29,8 @@ def test_secure_socket_permissions(tmp_path: Path) -> None:
 async def _run_server_api_endpoints(tmp_path: Path) -> None:
     reload_calls: list[int] = []
     mgr = CertManager(
-        ca_dir=str(tmp_path / "ca"),
-        nginx_ssl_dir=str(tmp_path / "nginx"),
-        web_ca_path=str(tmp_path / "web" / "ca.crt"),
+        ca_dir=str(tmp_path / "ssl"),
+        nginx_ssl_dir=str(tmp_path / "ssl"),
         use_rw_ro=False,
     )
     server_app = CertServerApp(
