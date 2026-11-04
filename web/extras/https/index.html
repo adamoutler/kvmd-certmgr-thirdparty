@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>PiKVM HTTPS &amp; Certificate Authority</title>
+    <link rel="apple-touch-icon" sizes="180x180" href="../../share/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../share/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../share/favicon-16x16.png">
+    <link rel="manifest" href="../../share/site.webmanifest">
+    <link rel="mask-icon" href="../../share/safari-pinned-tab.svg" color="#5bbad5">
+    <meta name="msapplication-TileColor" content="#2b5797">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="stylesheet" href="../../share/css/vars.css">
+    <link rel="stylesheet" href="../../share/css/main.css">
+    <link rel="stylesheet" href="../../share/css/start.css">
+    <link rel="stylesheet" href="../../share/css/window.css">
+    <link rel="stylesheet" href="../../share/css/modal.css">
+    <link rel="stylesheet" href="../../share/css/user.css">
+    <link rel="stylesheet" href="./https.css?v=2">
+    <script type="module">
+      import {setRootPrefix} from "../../share/js/vars.js";
+      setRootPrefix("../../");
+      import {main} from "./https.js?v=2";
+      main();
+    </script>
+  </head>
+  <body>
+    <div class="start-box">
+      <div class="start">
+        <div class="https-header-bar">
+          <a id="back-to-index" style="display:inline-block; margin-top:4px; color:#5c90bc; text-decoration:none" href="../../">&nbsp;&nbsp;&larr;&nbsp;&nbsp; [ PiKVM Index ]</a>
+          <span id="node-host-label" style="font-family:monospace; font-size:0.9em; opacity:0.8"></span>
+        </div>
+        <hr>
+
+        <div class="https-title">HTTPS &amp; Certificate Authority Manager</div>
+        <p class="https-subtitle">Manage Root CA and Server TLS certificates for trusted HTTPS access.</p>
+
+        <div id="status-banner" class="status-banner"></div>
+
+        <!-- Compact Clickable Certificate Status Cards -->
+        <div class="https-grid">
+          <div id="card-ca" class="cert-card cert-card-clickable" title="Click to inspect, download, export, or manually upload/replace Root CA">
+            <div class="cert-card-header">
+              <span>Root CA Certificate</span>
+              <span id="ca-badge" class="badge badge-missing">CHECKING...</span>
+            </div>
+            <div id="ca-meta" class="cert-meta-compact">Loading...</div>
+            <div class="cert-card-footer">
+              <button type="button" id="btn-inspect-ca" class="small key">View / Manage CA...</button>
+            </div>
+          </div>
+
+          <div id="card-server" class="cert-card cert-card-clickable" title="Click to inspect, download, re-sign, or manually upload Server TLS cert">
+            <div class="cert-card-header">
+              <span>Server TLS Certificate</span>
+              <span id="server-badge" class="badge badge-missing">CHECKING...</span>
+            </div>
+            <div id="server-meta" class="cert-meta-compact">Loading...</div>
+            <div class="cert-card-footer">
+              <button type="button" id="btn-inspect-server" class="small key">View / Manage Server Cert...</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dead-Simple Primary Actions Box -->
+        <div class="section-box">
+          <div class="cert-card-header" style="margin-bottom:6px">
+            <span>Quick Actions &amp; Certificate Profile</span>
+            <button type="button" id="btn-edit-config" class="small key">Edit Personalized Info...</button>
+          </div>
+          <div id="config-summary" class="cert-meta-compact" style="margin-bottom:8px">
+            Loading profile...
+          </div>
+
+          <div class="action-row">
+            <button type="button" id="btn-generate-ca" class="key primary-btn">Generate CA</button>
+            <button type="button" id="btn-replace-server" class="key">Re-Sign Server Cert</button>
+            <button type="button" id="btn-fleet-ca" class="key">Sync CA From Another PiKVM...</button>
+            <a id="btn-download-ca-der" class="btn-link" href="./api/ca.crt" download>Download CA (.crt)</a>
+          </div>
+        </div>
+
+        <!-- Danger Zone: Replace CA Certificate (with Friction & Warnings) -->
+        <div class="danger-zone">
+          <div class="danger-header">
+            <div class="danger-title">
+              <img class="svg-gray" src="../../share/svg/warning.svg" alt="Warning" height="16">
+              <span>Danger Zone: Replace Root CA Certificate</span>
+            </div>
+            <button type="button" id="btn-unlock-ca-replace" class="small key">Unlock CA Replacement</button>
+          </div>
+          <div id="danger-content" class="hidden" style="margin-top:8px">
+            <p class="text" style="font-size:0.84em; color:#ff7b72; margin-bottom:6px">
+              <b>WARNING:</b> Replacing the Root CA destroys the existing CA key and invalidates trust on all devices where the previous CA was installed.
+            </p>
+            <div class="action-row">
+              <button type="button" id="btn-replace-ca" class="danger-btn">Replace Root CA...</button>
+            </div>
+          </div>
+        </div>
+
+        <hr>
+        <p class="text" style="text-align:center; font-size:0.85em; margin:5px 0">
+          <b>How do I install on:</b>&nbsp;
+          <a target="_blank" rel="noopener noreferrer" href="https://learn.microsoft.com/en-us/skype-for-business/troubleshoot/server-configuration/import-third-party-certification-authority-into-enterprise-root-store">Windows</a>&nbsp; | &nbsp;
+          <a target="_blank" rel="noopener noreferrer" href="https://ubuntu.com/server/docs/security-trust-store">Ubuntu</a>&nbsp; | &nbsp;
+          <a target="_blank" rel="noopener noreferrer" href="https://support.apple.com/guide/keychain-access/change-the-trust-settings-of-a-certificate-kyca11871/mac">Mac</a>&nbsp; | &nbsp;
+          <a target="_blank" rel="noopener noreferrer" href="https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/securing_networks/using-shared-system-certificates_securing-networks">RHEL</a>&nbsp; | &nbsp;
+          <a target="_blank" rel="noopener noreferrer" href="https://wiki.archlinux.org/title/User:Grawity/Adding_a_trusted_CA_certificate">Arch</a>&nbsp; | &nbsp;
+          <a target="_blank" rel="noopener noreferrer" href="https://support.google.com/chrome/a/answer/3505249">Chrome</a>&nbsp; | &nbsp;
+          <a target="_blank" rel="noopener noreferrer" href="https://support.mozilla.org/en-US/kb/setting-certificate-authorities-firefox">Firefox</a>&nbsp; | &nbsp;
+          <a target="_blank" rel="noopener noreferrer" href="https://support.apple.com/en-us/102390">iOS</a>&nbsp; | &nbsp;
+          <a target="_blank" rel="noopener noreferrer" href="https://support.google.com/pixelphone/answer/2844832">Android</a>
+        </p>
+        <hr>
+        <p class="text credits">
+          <a href="../../">PiKVM Index</a>&nbsp; | &nbsp;<a target="_blank" href="https://docs.pikvm.org">PiKVM Documentation</a>&nbsp; | &nbsp;<a target="_blank" href="/extras/ca.crt">Direct /extras/ca.crt Link</a>
+        </p>
+      </div>
+    </div>
+  </body>
+</html>

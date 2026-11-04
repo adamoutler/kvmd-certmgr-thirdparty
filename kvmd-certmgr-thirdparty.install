@@ -1,0 +1,60 @@
+# shellcheck disable=SC2148
+
+post_install() {
+	post_upgrade "$1" ""
+}
+
+post_upgrade() {
+	echo "==> Ensuring KVMD-CertMgr storage and permissions ..."
+	mkdir -p /etc/kvmd/ssl-ca
+	chown root:root /etc/kvmd/ssl-ca
+	chmod 700 /etc/kvmd/ssl-ca
+
+	if [ -f /etc/kvmd/ssl-ca/CAPrivate.key ]; then
+		chown root:root /etc/kvmd/ssl-ca/CAPrivate.key || true
+		chmod 600 /etc/kvmd/ssl-ca/CAPrivate.key || true
+	fi
+
+	if [ -f /etc/kvmd/ssl-ca/CAPrivate.pem ] && [ ! -f /usr/share/kvmd/web/extras/ca.crt ]; then
+		mkdir -p /usr/share/kvmd/web/extras
+		cp /etc/kvmd/ssl-ca/CAPrivate.pem /usr/share/kvmd/web/extras/ca.crt || true
+		chmod 644 /usr/share/kvmd/web/extras/ca.crt || true
+	fi
+
+	rm -f /run/kvmd/certmgr.sock 2>/dev/null || true
+
+	systemctl enable kvmd-certmgr.service 2>/dev/null || true
+
+	if [ -d /run/systemd/system ]; then
+		echo "==> Starting kvmd-certmgr.service ..."
+		systemctl daemon-reload || true
+		systemctl restart kvmd-certmgr.service || true
+
+		if systemctl is-active --quiet kvmd-nginx.service; then
+			echo "==> Reloading kvmd-nginx.service to load /extras/https ..."
+			if [ -x /usr/bin/kvmd-nginx-mkconf ]; then
+				/usr/bin/kvmd-nginx-mkconf /etc/kvmd/nginx/nginx.conf.mako /run/kvmd/nginx.conf || true
+			fi
+			systemctl reload-or-restart kvmd-nginx.service || true
+		fi
+	fi
+}
+
+pre_remove() {
+	if [ -d /run/systemd/system ]; then
+		systemctl disable --now kvmd-certmgr.service 2>/dev/null || true
+	fi
+	rm -f /run/kvmd-certmgr/certmgr.sock /run/kvmd/certmgr.sock 2>/dev/null || true
+}
+
+post_remove() {
+	if [ -d /run/systemd/system ]; then
+		systemctl daemon-reload || true
+		if systemctl is-active --quiet kvmd-nginx.service; then
+			if [ -x /usr/bin/kvmd-nginx-mkconf ]; then
+				/usr/bin/kvmd-nginx-mkconf /etc/kvmd/nginx/nginx.conf.mako /run/kvmd/nginx.conf || true
+			fi
+			systemctl reload-or-restart kvmd-nginx.service || true
+		fi
+	fi
+}
