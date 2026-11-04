@@ -41,7 +41,7 @@ post_upgrade() {
 		systemctl restart kvmd-certmgr.service || true
 
 		if systemctl is-active --quiet kvmd-nginx.service; then
-			echo "==> Reloading kvmd-nginx.service to load /extras/https ..."
+			echo "==> Reloading kvmd-nginx.service to load /extras/certmgr ..."
 			if [ -x /usr/bin/kvmd-nginx-mkconf ]; then
 				/usr/bin/kvmd-nginx-mkconf /etc/kvmd/nginx/nginx.conf.mako /run/kvmd/nginx.conf || true
 			fi

@@ -40,9 +40,9 @@ package() {
 
 	install -Dm644 systemd/kvmd-certmgr.service "$pkgdir/usr/lib/systemd/system/kvmd-certmgr.service"
 
-	install -dm755 "$pkgdir/usr/share/kvmd/extras/https"
-	install -Dm644 extras/https/manifest.yaml extras/https/nginx.ctx-server.conf "$pkgdir/usr/share/kvmd/extras/https"
+	install -dm755 "$pkgdir/usr/share/kvmd/extras/certmgr"
+	install -Dm644 extras/certmgr/manifest.yaml extras/certmgr/nginx.ctx-server.conf "$pkgdir/usr/share/kvmd/extras/certmgr"
 
-	install -dm755 "$pkgdir/usr/share/kvmd/web/extras/https"
-	install -Dm644 web/extras/https/index.html web/extras/https/https.css web/extras/https/https.js web/extras/https/ssl.svg "$pkgdir/usr/share/kvmd/web/extras/https"
+	install -dm755 "$pkgdir/usr/share/kvmd/web/extras/certmgr"
+	install -Dm644 web/extras/certmgr/index.html web/extras/certmgr/certmgr.css web/extras/certmgr/certmgr.js web/extras/certmgr/ssl.svg "$pkgdir/usr/share/kvmd/web/extras/certmgr"
 }

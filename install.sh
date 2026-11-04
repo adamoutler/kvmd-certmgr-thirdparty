@@ -14,17 +14,17 @@ cd "${SCRIPT_DIR}"
 python -m build --wheel --no-isolation
 python -m installer dist/*.whl
 
-echo "[*] Installing PiKVM Extra manifest & nginx context to /usr/share/kvmd/extras/https..."
-mkdir -p /usr/share/kvmd/extras/https
-cp "${SCRIPT_DIR}/extras/https/manifest.yaml" /usr/share/kvmd/extras/https/manifest.yaml
-cp "${SCRIPT_DIR}/extras/https/nginx.ctx-server.conf" /usr/share/kvmd/extras/https/nginx.ctx-server.conf
+echo "[*] Installing PiKVM Extra manifest & nginx context to /usr/share/kvmd/extras/certmgr..."
+mkdir -p /usr/share/kvmd/extras/certmgr
+cp "${SCRIPT_DIR}/extras/certmgr/manifest.yaml" /usr/share/kvmd/extras/certmgr/manifest.yaml
+cp "${SCRIPT_DIR}/extras/certmgr/nginx.ctx-server.conf" /usr/share/kvmd/extras/certmgr/nginx.ctx-server.conf
 
-echo "[*] Installing Web UI assets to /usr/share/kvmd/web/extras/https..."
-mkdir -p /usr/share/kvmd/web/extras/https
-cp "${SCRIPT_DIR}/web/extras/https/index.html" /usr/share/kvmd/web/extras/https/index.html
-cp "${SCRIPT_DIR}/web/extras/https/https.css" /usr/share/kvmd/web/extras/https/https.css
-cp "${SCRIPT_DIR}/web/extras/https/https.js" /usr/share/kvmd/web/extras/https/https.js
-cp "${SCRIPT_DIR}/web/extras/https/ssl.svg" /usr/share/kvmd/web/extras/https/ssl.svg
+echo "[*] Installing Web UI assets to /usr/share/kvmd/web/extras/certmgr..."
+mkdir -p /usr/share/kvmd/web/extras/certmgr
+cp "${SCRIPT_DIR}/web/extras/certmgr/index.html" /usr/share/kvmd/web/extras/certmgr/index.html
+cp "${SCRIPT_DIR}/web/extras/certmgr/certmgr.css" /usr/share/kvmd/web/extras/certmgr/certmgr.css
+cp "${SCRIPT_DIR}/web/extras/certmgr/certmgr.js" /usr/share/kvmd/web/extras/certmgr/certmgr.js
+cp "${SCRIPT_DIR}/web/extras/certmgr/ssl.svg" /usr/share/kvmd/web/extras/certmgr/ssl.svg
 
 echo "[*] Installing and enabling kvmd-certmgr.service..."
 cp "${SCRIPT_DIR}/systemd/kvmd-certmgr.service" /usr/lib/systemd/system/kvmd-certmgr.service

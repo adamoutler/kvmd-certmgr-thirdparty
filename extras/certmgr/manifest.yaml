@@ -1,6 +1,6 @@
 name: HTTPS / SSL
 description: Manage HTTPS Certificates and Certificate Authority
-icon: extras/https/ssl.svg
-path: extras/https
+icon: extras/certmgr/ssl.svg
+path: extras/certmgr
 daemon: kvmd-certmgr
 place: 25

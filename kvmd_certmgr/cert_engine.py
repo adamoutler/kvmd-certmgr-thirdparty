@@ -574,7 +574,7 @@ class CertManager:
         opener: Callable[..., Any] | None = None,
     ) -> dict[str, Any]:
         """
-        Pull the Root CA bundle directly from another PiKVM running `extras/https`,
+        Pull the Root CA bundle directly from another PiKVM running `extras/certmgr`,
         install it locally, and sign this device's Server TLS Certificate.
         """
         # 1. Pre-flight overwrite & phrase validation BEFORE any outbound network request (prevents SSRF)
@@ -606,7 +606,7 @@ class CertManager:
         if not parsed.hostname:
             raise CertValidationError(f"Invalid peer host URL: {peer_host!r}")
 
-        export_url = f"{base_url}/extras/https/api/ca/export"
+        export_url = f"{base_url}/extras/certmgr/api/ca/export"
         body_bytes = json.dumps({"confirmation_phrase": CA_EXPORT_CONFIRMATION_PHRASE}).encode("utf-8")
         auth_raw = f"{username}:{password}".encode("utf-8")
         auth_hdr = "Basic " + base64.b64encode(auth_raw).decode("ascii")

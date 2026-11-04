@@ -11,8 +11,8 @@ systemctl disable --now kvmd-certmgr.service 2>/dev/null || true
 rm -f /usr/lib/systemd/system/kvmd-certmgr.service
 rm -f /usr/bin/kvmd-certmgr
 rm -rf /usr/lib/python*/site-packages/kvmd_certmgr*
-rm -rf /usr/share/kvmd/extras/https
-rm -rf /usr/share/kvmd/web/extras/https
+rm -rf /usr/share/kvmd/extras/certmgr
+rm -rf /usr/share/kvmd/web/extras/certmgr
 systemctl daemon-reload
 systemctl restart kvmd-nginx.service
 
